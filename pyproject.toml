@@ -14,9 +14,9 @@ dependencies = [
 ]
 
 # Cada extra instala uma variante do PyTorch. Use apenas uma:
-#   cpu   -> wheel do PyPI (no Linux inclui libs CUDA, mas roda em CPU)
+#   cpu   -> wheel do PyPI
 #   cu130 -> CUDA 13.0 (Windows/NVIDIA ou Linux/NVIDIA)
-#   rocm  -> ROCm 7.2 (Linux/AMD, padrão nesta máquina)
+#   rocm  -> ROCm 7.2 (Linux/AMD)
 [project.optional-dependencies]
 cpu = ["torch>=2.11,<2.15"]
 cu130 = ["torch>=2.11,<2.15"]
@@ -30,13 +30,7 @@ rocm = [
 ia-q3-2026-t2 = "ia_q3_2026_t2.main:main"
 
 [tool.uv]
-conflicts = [
-    [
-        { extra = "cpu" },
-        { extra = "cu130" },
-        { extra = "rocm" },
-    ],
-]
+conflicts = [[{ extra = "cpu" }, { extra = "cu130" }, { extra = "rocm" }]]
 required-environments = [
     "sys_platform == 'win32' and platform_machine == 'AMD64'",
     "sys_platform == 'linux' and platform_machine == 'x86_64'",
@@ -47,12 +41,8 @@ torch = [
     { index = "pytorch-cu130", extra = "cu130" },
     { index = "pytorch-rocm", extra = "rocm" },
 ]
-pytorch-triton-rocm = [
-    { index = "pytorch-rocm", extra = "rocm" },
-]
-triton-rocm = [
-    { index = "pytorch-rocm", extra = "rocm" },
-]
+pytorch-triton-rocm = [{ index = "pytorch-rocm", extra = "rocm" }]
+triton-rocm = [{ index = "pytorch-rocm", extra = "rocm" }]
 
 [[tool.uv.index]]
 name = "pytorch-cu130"

@@ -1,4 +1,4 @@
-"""Gráficos salvos em disco, no estilo do Trabalho 1."""
+"""Gráficos salvos em disco."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def salvar_hiperparametros(resultados: list[dict], nome_modelo: str) -> None:
         for resultado in resultados:
             scores_por_valor[resultado[parametro]].append(float(resultado["val_mse"]))
 
-        # Ordem crescente: menor MSE é melhor (no Trabalho 1 era maior F1).
+        # Ordem crescente: menor MSE é melhor.
         itens = sorted(scores_por_valor.items(), key=lambda item: mean(item[1]))
         linhas = []
         for valor, scores in itens:
@@ -93,7 +93,10 @@ def salvar_curvas(historicos: dict[str, dict]) -> None:
             hue="tipo",
             ax=ax,
         )
-        ax.set(xlabel="Época", ylabel="MSE", title=f"Curvas de treino — {nome}")
+        ax.set(
+            xlabel="Época", ylabel="MSE (menor é melhor)",
+            title=f"Curvas de treino — {nome}",
+        )
         ax.legend(title="", fontsize="small")
     fig.tight_layout()
     _salvar_plot(fig, "curvas_aprendizado.png")
@@ -127,3 +130,62 @@ def salvar_previsoes(
     fig.autofmt_xdate()
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     _salvar_plot(fig, "previsoes_teste.png")
+
+
+PANEIS = [
+    ("val_mse", "MSE de validação (menor é melhor)"),
+    ("CO(GT)_RMSE", "RMSE do CO (menor é melhor)"),
+    ("NO2(GT)_RMSE", "RMSE do NO₂ (menor é melhor)"),
+    ("tempo_s", "Tempo de treino (s) (menor é melhor)"),
+    ("CO(GT)_R2", "R² do CO (maior é melhor)"),
+    ("NO2(GT)_R2", "R² do NO₂ (maior é melhor)"),
+]
+
+
+def salvar_grupos(tabela: pd.DataFrame, grupo: str) -> None:
+    dados = tabela[tabela["grupo"] == grupo]
+    fig, eixos = plt.subplots(2, 3, figsize=(16, 7))
+    for ax, (coluna, titulo) in zip(eixos.ravel(), PANEIS):
+        sns.barplot(data=dados, x="variante", y=coluna, hue="modelo", ax=ax)
+        ax.set(title=titulo, xlabel="", ylabel="")
+        ax.legend(title="", fontsize="small")
+    fig.suptitle(f"Experimento: {grupo}")
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    _salvar_plot(fig, f"experimento_{grupo}.png")
+
+
+def salvar_comparacao(tabela: pd.DataFrame) -> None:
+    melhores = tabela.sort_values("val_mse").drop_duplicates("modelo")
+    fig, eixos = plt.subplots(2, 3, figsize=(14, 7))
+    for ax, (coluna, titulo) in zip(eixos.ravel(), PANEIS):
+        sns.barplot(data=melhores, x="modelo", y=coluna, ax=ax)
+        ax.set(title=titulo, xlabel="", ylabel="")
+    fig.suptitle("Melhor MLP vs. melhor RNN (escolhidos pela validação)")
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    _salvar_plot(fig, "comparacao_modelos.png")
+
+
+def salvar_dispersao(real: np.ndarray, previstos: dict[str, np.ndarray]) -> None:
+    linhas = []
+    for nome, previsto in previstos.items():
+        for j, alvo in enumerate(ALVOS):
+            linhas.append(pd.DataFrame({
+                "alvo": alvo,
+                "modelo": nome,
+                "observado": real[:, j],
+                "previsto": previsto[:, j],
+            }))
+    tabela = pd.concat(linhas, ignore_index=True)
+    fig, eixos = plt.subplots(1, 2, figsize=(11, 4.5))
+    for ax, alvo in zip(eixos, ALVOS):
+        parte = tabela[tabela["alvo"] == alvo]
+        sns.scatterplot(
+            data=parte, x="observado", y="previsto", hue="modelo",
+            s=12, alpha=0.4, ax=ax,
+        )
+        limite = [0, float(max(parte["observado"].max(), parte["previsto"].max()))]
+        ax.plot(limite, limite, "--", color="gray", linewidth=1)
+        ax.set_title(alvo)
+        ax.legend(title="", fontsize="small")
+    fig.tight_layout()
+    _salvar_plot(fig, "dispersao_teste.png")

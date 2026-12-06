@@ -19,21 +19,20 @@ SEED = 42
 
 
 def obter_dispositivo() -> torch.device:
-    # GPUs AMD com ROCm aparecem como "cuda" no PyTorch.
     if torch.cuda.is_available():
         return torch.device("cuda")
-    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
-        return torch.device("mps")
     return torch.device("cpu")
 
 
-def _carregador(x: np.ndarray, y: np.ndarray, embaralhar: bool) -> DataLoader:
+def _carregador(
+    x: np.ndarray, y: np.ndarray, embaralhar: bool, batch_size: int
+) -> DataLoader:
     conjunto = TensorDataset(
         torch.from_numpy(np.ascontiguousarray(x, dtype=np.float32)),
         torch.from_numpy(np.ascontiguousarray(y, dtype=np.float32)),
     )
     gerador = torch.Generator().manual_seed(SEED) if embaralhar else None
-    return DataLoader(conjunto, batch_size=BATCH_SIZE, shuffle=embaralhar, generator=gerador)
+    return DataLoader(conjunto, batch_size=batch_size, shuffle=embaralhar, generator=gerador)
 
 
 def treinar(
@@ -41,13 +40,21 @@ def treinar(
     dados: Dados,
     lr: float,
     dispositivo: torch.device,
+    batch_size: int = BATCH_SIZE,
+    otimizador: str = "adam",
+    epocas: int = EPOCHS,
 ) -> tuple[dict, float, int, float]:
     """Retorna (histórico, tempo, melhor época, melhor MSE de validação)."""
     torch.manual_seed(SEED)
     modelo.to(dispositivo)
-    treino = _carregador(dados.x_train, dados.y_train, True)
-    validacao = _carregador(dados.x_val, dados.y_val, False)
-    otim = torch.optim.Adam(modelo.parameters(), lr=lr)
+    treino = _carregador(dados.x_train, dados.y_train, True, batch_size)
+    validacao = _carregador(dados.x_val, dados.y_val, False, batch_size)
+    if otimizador == "adam":
+        otim = torch.optim.Adam(modelo.parameters(), lr=lr)
+    elif otimizador == "sgd":
+        otim = torch.optim.SGD(modelo.parameters(), lr=lr, momentum=0.9)
+    else:
+        raise ValueError("otimizador deve ser 'adam' ou 'sgd'")
     MSELoss = nn.MSELoss()
 
     historico = {"treino": [], "validacao": []}
@@ -57,7 +64,7 @@ def treinar(
     sem_melhora = 0
     inicio = time.perf_counter()
 
-    for epoca in range(1, EPOCHS + 1):
+    for epoca in range(1, epocas + 1):
         modelo.train()
         perdas = []
         for x, y in treino:

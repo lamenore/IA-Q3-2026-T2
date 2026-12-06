@@ -41,8 +41,7 @@ def carregar_serie(caminho: Path = CAMINHO_DADOS) -> tuple[pd.DataFrame, np.ndar
     serie.index = pd.DatetimeIndex(datas, name="data")
     serie = serie.sort_index()
 
-    # Horas em que algum alvo não foi medido não podem virar rótulo, mesmo depois
-    # da interpolação usada nas variáveis de entrada.
+    # Horas em que algum alvo não foi medido não podem virar rótulo
     alvos = list(ALVOS)
     valido = serie[alvos].notna().all(axis=1) & ~serie[alvos].eq(-200).any(axis=1)
 
@@ -53,7 +52,6 @@ def carregar_serie(caminho: Path = CAMINHO_DADOS) -> tuple[pd.DataFrame, np.ndar
         .dropna()
     )
 
-    # Codificação cíclica do relógio, usada pelos dois modelos da mesma forma.
     hora, dia = serie.index.hour, serie.index.dayofweek
     serie["hora_sin"] = np.sin(2 * np.pi * hora / 24)
     serie["hora_cos"] = np.cos(2 * np.pi * hora / 24)
@@ -63,7 +61,9 @@ def carregar_serie(caminho: Path = CAMINHO_DADOS) -> tuple[pd.DataFrame, np.ndar
     return serie, valido.reindex(serie.index).to_numpy()
 
 
-def preparar_dados(caminho: Path = CAMINHO_DADOS) -> Dados:
+def preparar_dados(
+    caminho: Path = CAMINHO_DADOS, seq_len: int = SEQ_LEN
+) -> Dados:
     serie, alvo_valido = carregar_serie(caminho)
     n_treino = int(len(serie) * 0.7)
     n_val = int(len(serie) * 0.85)
@@ -73,9 +73,9 @@ def preparar_dados(caminho: Path = CAMINHO_DADOS) -> Dados:
     indices_alvo = [serie.columns.get_loc(alvo) for alvo in ALVOS]
 
     # Uma janela de 24 horas prevê as duas colunas-alvo na hora seguinte.
-    inicios = np.arange(SEQ_LEN, len(serie))
+    inicios = np.arange(seq_len, len(serie))
     inicios = inicios[alvo_valido[inicios]]
-    x = np.stack([normalizado[i - SEQ_LEN:i] for i in inicios])
+    x = np.stack([normalizado[i - seq_len:i] for i in inicios])
     y = np.stack([normalizado[i, indices_alvo] for i in inicios])
 
     treino = inicios < n_treino
