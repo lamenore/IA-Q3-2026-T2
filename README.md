@@ -7,24 +7,39 @@ cronológica e malha de hiperparâmetros.
 
 ## Instalação
 
+O uv é a forma recomendada de configurar o ambiente virtual.
+
 | Máquina | Comando |
 | --- | --- |
-| Linux + AMD (esta máquina, ROCm 7.2) | `uv sync --extra rocm` |
+| Linux + AMD (ROCm 7.2) | `uv sync --extra rocm` |
 | Linux + NVIDIA (CUDA 13.0) | `uv sync --extra cu130` |
 | Windows + NVIDIA (CUDA 13.0) | `uv sync --extra cu130` |
 | CPU | `uv sync --extra cpu` |
 
 Use o mesmo `--extra` em cada `uv run`.
 
+Sem uv, com pip:
+
+```bash
+python3.13 -m venv .venv
+# ative o venv (. .venv/bin/activate ou .venv\Scripts\activate)
+pip install --index-url https://download.pytorch.org/whl/cu130 \
+    torch==2.14.1+cu130
+pip install -e .
+```
+
+Para CPU, `pip install -e '.[cpu]'`. Sem instalação
+editável, rode com `PYTHONPATH=src python -m ia_q3_2026_t2.main`.
+
 ## Execução
 
 ```bash
 # Padrão: MLP e RNN em todas as combinações de lr e arquitetura
-uv run --extra rocm ia-q3-2026-t2
+uv run --extra cu130 ia-q3-2026-t2
 
 # Uma configuração por modelo (padrões: lr=0.001, hidden=64x32)
-uv run --extra rocm ia-q3-2026-t2 --single
-uv run --extra rocm ia-q3-2026-t2 --single --lr 5e-4 --hidden 128-64
+uv run --extra cu130 ia-q3-2026-t2 --single
+uv run --extra cu130 ia-q3-2026-t2 --single --lr 5e-4 --hidden 128-64
 ```
 
 Para a MLP, `hidden` são as camadas densas; para a RNN, cada posição é uma

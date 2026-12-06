@@ -11,5 +11,4 @@ wheels/
 
 # Resultados dos experimentos
 output/
-plots/
 .pytest_cache/
