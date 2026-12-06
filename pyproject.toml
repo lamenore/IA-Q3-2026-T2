@@ -1,0 +1,69 @@
+[project]
+name = "ia-q3-2026-t2"
+version = "0.1.0"
+description = "Trabalho 2 de IA (UFABC): previsão de qualidade do ar com MLP e RNN em PyTorch"
+readme = "README.md"
+authors = [{ name = "LAMENORE", email = "danilosanchesferme@gmail.com" }]
+requires-python = ">=3.13"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.3.4",
+    "pandas>=2.3.3",
+    "scikit-learn>=1.9.1",
+    "seaborn>=0.13",
+]
+
+# Cada extra instala uma variante do PyTorch. Use apenas uma:
+#   cpu   -> wheel do PyPI (no Linux inclui libs CUDA, mas roda em CPU)
+#   cu130 -> CUDA 13.0 (Windows/NVIDIA ou Linux/NVIDIA)
+#   rocm  -> ROCm 7.2 (Linux/AMD, padrão nesta máquina)
+[project.optional-dependencies]
+cpu = ["torch>=2.11,<2.15"]
+cu130 = ["torch>=2.11,<2.15"]
+rocm = [
+    "torch>=2.11,<2.15; sys_platform == 'linux'",
+    "pytorch-triton-rocm>=3.5.1,<4; sys_platform == 'linux'",
+    "triton-rocm>=3.6.0,<4; sys_platform == 'linux'",
+]
+
+[project.scripts]
+ia-q3-2026-t2 = "ia_q3_2026_t2.main:main"
+
+[tool.uv]
+conflicts = [
+    [
+        { extra = "cpu" },
+        { extra = "cu130" },
+        { extra = "rocm" },
+    ],
+]
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu130", extra = "cu130" },
+    { index = "pytorch-rocm", extra = "rocm" },
+]
+pytorch-triton-rocm = [
+    { index = "pytorch-rocm", extra = "rocm" },
+]
+triton-rocm = [
+    { index = "pytorch-rocm", extra = "rocm" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-rocm"
+url = "https://download.pytorch.org/whl/rocm7.2"
+explicit = true
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
